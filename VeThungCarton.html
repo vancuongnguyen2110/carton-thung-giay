@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="app-id" content="VeThungCarton-app">
+<meta name="app-version" content="1.1.0">
+<title>Vẽ thùng carton → DXF</title>
+<link rel="icon" href="VeThungCarton.ico">
+<style>
+  body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f3f4f6;color:#111}
+  header{background:#1f2937;color:#fff;padding:10px 16px;font-size:18px;font-weight:600}
+  .wrap{display:flex;gap:16px;padding:16px;flex-wrap:wrap}
+  .panel{background:#fff;border-radius:8px;padding:16px;box-shadow:0 1px 3px #0002}
+  .form{width:280px}
+  label{display:flex;justify-content:space-between;align-items:center;margin:8px 0;font-size:14px}
+  input{width:100px;padding:6px;font-size:15px;border:1px solid #ccc;border-radius:4px;text-align:right}
+  input[type=text]{width:100%;text-align:left;margin-top:4px}
+  h3{margin:14px 0 4px;font-size:14px;color:#555;border-bottom:1px solid #eee;padding-bottom:4px}
+  button{width:100%;padding:10px;margin-top:10px;font-size:15px;border:0;border-radius:6px;cursor:pointer}
+  #btnDraw{background:#e5e7eb}
+  #btnSave{background:#dc2626;color:#fff;font-weight:600}
+  .view{flex:1;min-width:500px}
+  canvas{width:100%;height:520px;background:#fff;border:1px solid #ddd}
+  #info{font-size:14px;margin-top:8px;line-height:1.6}
+  .legend span{display:inline-block;width:24px;height:3px;vertical-align:middle;margin:0 4px 0 12px}
+  .ply{display:flex;gap:8px}
+  .opt{flex:1;justify-content:center;gap:6px;border:2px solid #d1d5db;border-radius:6px;padding:8px;margin:4px 0;cursor:pointer;font-weight:600}
+  .opt input{width:auto}
+  .opt:has(input:checked){border-color:#dc2626;background:#fef2f2;color:#dc2626}
+  .auto{justify-content:flex-end;margin-top:-4px;font-size:13px;color:#555}
+  .auto input{width:auto;vertical-align:middle}
+  input[readonly]{background:#f3f4f6;color:#555}
+  /* ---- màn hình mở đầu ---- */
+  #home{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 30% 20%,#374151,#111827 70%);color:#fff;transition:opacity .35s}
+  #home.hide{opacity:0;pointer-events:none}
+  .hcard{text-align:center;max-width:640px;padding:24px}
+  .hcard svg{width:200px;height:auto;filter:drop-shadow(0 12px 20px #0006)}
+  .hcard h1{font-size:34px;margin:14px 0 6px;letter-spacing:.3px}
+  .hcard p{color:#cbd5e1;margin:0 0 26px;font-size:16px}
+  .hbtns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+  .hb{width:220px;padding:18px 14px;border-radius:12px;border:2px solid #4b5563;background:#1f2937;color:#fff;
+    cursor:pointer;text-align:left;transition:transform .15s,border-color .15s}
+  .hb:hover,.hb:focus-visible{transform:translateY(-3px);border-color:#ef4444;outline:none}
+  .hb b{display:block;font-size:20px;margin-bottom:4px}
+  .hb span{font-size:13px;color:#9ca3af}
+  .hb.red{background:#dc2626;border-color:#dc2626}.hb.red span{color:#fee2e2}
+  #resume{margin-top:18px;background:none;border:1px solid #6b7280;color:#e5e7eb;border-radius:8px;
+    padding:10px 18px;cursor:pointer;font-size:14px;width:auto}
+  #resume:hover{border-color:#fff}
+  .hfoot{margin-top:28px;font-size:12px;color:#6b7280}
+  header{display:flex;justify-content:space-between;align-items:center}
+  #btnHome{width:auto;margin:0;padding:6px 12px;font-size:13px;background:#374151;color:#fff}
+  @media (prefers-reduced-motion:reduce){#home,.hb{transition:none}}
+  /* ---- lịch sử ---- */
+  #hist{position:fixed;inset:0;z-index:20;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px}
+  #hist[hidden]{display:none}
+  .hbox{background:#fff;border-radius:10px;width:min(1100px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 50px #0006}
+  .htop{display:flex;gap:8px;align-items:center;padding:14px 16px;border-bottom:1px solid #e5e7eb;flex-wrap:wrap}
+  .htop h2{margin:0 auto 0 0;font-size:18px}
+  .htop input{width:220px;text-align:left}
+  .htop button,.hrow button{width:auto;margin:0;padding:7px 12px;font-size:13px;border-radius:6px}
+  .bgray{background:#e5e7eb}.bred{background:#dc2626;color:#fff}.bgreen{background:#16a34a;color:#fff}
+  #hstat{padding:8px 16px;font-size:13px;color:#555;background:#f9fafb}
+  .hlist{overflow:auto;padding:0 16px 16px}
+  .hlist table{width:100%;border-collapse:collapse;font-size:14px}
+  .hlist th{position:sticky;top:0;background:#fff;text-align:left;padding:10px 6px;border-bottom:2px solid #e5e7eb;font-size:12px;color:#666}
+  .hlist td{padding:8px 6px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+  .hlist td.n{text-align:right;white-space:nowrap}
+  .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600}
+  .t3{background:#fee2e2;color:#b91c1c}.t5{background:#dbeafe;color:#1d4ed8}
+  .hrow{white-space:nowrap;display:flex;gap:6px}
+  .empty{text-align:center;color:#888;padding:40px}
+  #btnHist{width:auto;margin:0 8px 0 0;padding:6px 12px;font-size:13px;background:#374151;color:#fff}
+  /* ---- cập nhật từ xa ---- */
+  #upd{position:fixed;top:0;left:0;right:0;z-index:40;background:#16a34a;color:#fff;padding:10px 16px;
+    display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 12px #0004;font-size:15px}
+  #upd[hidden]{display:none}
+  #upd .txt{flex:1;min-width:240px}
+  #upd small{display:block;opacity:.9;font-size:13px;margin-top:2px}
+  #upd button{width:auto;margin:0;padding:8px 14px;font-size:14px;border-radius:6px}
+  #updNow{background:#fff;color:#166534;font-weight:700}
+  #updLater{background:#15803d;color:#fff}
+  #chkUpd{margin-top:10px;background:none;border:1px solid #6b7280;color:#9ca3af;border-radius:6px;padding:6px 12px;font-size:12px;width:auto;cursor:pointer}
+  #err{color:#dc2626;font-size:13px;min-height:16px}
+</style>
+</head>
+<body>
+<div id="upd" hidden>
+  <div class="txt">🔔 <b>Có phiên bản mới <span id="updVer"></span></b> (đang dùng <span id="curVer"></span>)<small id="updNotes"></small></div>
+  <button id="updNow">Cập nhật ngay</button><button id="updLater">Để sau</button>
+</div>
+<div id="home">
+  <div class="hcard">
+    <svg viewBox="0 0 240 200" aria-hidden="true">
+      <polygon points="120,40 210,82 120,124 30,82" fill="#d9a465"/>
+      <polygon points="30,82 120,124 120,190 30,148" fill="#b48046"/>
+      <polygon points="210,82 120,124 120,190 210,148" fill="#966837"/>
+      <polygon points="30,82 120,124 92,150 4,106" fill="#c48f55"/>
+      <polygon points="210,82 120,124 148,150 236,106" fill="#a8763f"/>
+      <line x1="75" y1="61" x2="165" y2="103" stroke="#ef4444" stroke-width="5" stroke-dasharray="10 6"/>
+      <line x1="120" y1="124" x2="120" y2="190" stroke="#2563eb" stroke-width="3" opacity=".7"/>
+    </svg>
+    <h1>Vẽ khuôn thùng carton</h1>
+    <p>Nhập dài – rộng – cao, xem bản vẽ ngay và xuất file DXF cho máy cắt</p>
+    <div class="hbtns">
+      <button class="hb red" data-ply="3"><b>Thùng 3 lớp</b><span>Khe 5 mm · nắp = rộng/2</span></button>
+      <button class="hb" data-ply="5"><b>Thùng 5 lớp</b><span>Khe 7 mm · nắp = rộng/2</span></button>
+    </div>
+    <button id="resume" hidden></button><br><button id="resume2" style="margin-top:10px;background:none;border:1px solid #6b7280;color:#e5e7eb;border-radius:8px;padding:10px 18px;cursor:pointer;font-size:14px;width:auto">🕘 Lịch sử cắt thùng</button>
+    <div class="hfoot">Thùng kiểu RSC · Đường cắt lớp CUT (đỏ) · Đường gấp lớp CREASE (xanh)<br>Phiên bản <span id="ver"></span><br><button id="chkUpd">Kiểm tra cập nhật</button></div>
+    <div id="updmsg" hidden style="margin-top:14px;background:#16a34a;color:#fff;padding:8px 14px;border-radius:8px;display:inline-block;font-size:14px"></div>
+  </div>
+</div>
+<div id="hist" hidden>
+  <div class="hbox">
+    <div class="htop">
+      <h2>🕘 Lịch sử cắt thùng</h2>
+      <input id="hq" type="text" placeholder="Tìm kích thước, khách hàng...">
+      <button class="bgreen" id="hcsv">Xuất Excel (CSV)</button>
+      <button class="bgray" id="hclear">Xóa tất cả</button>
+      <button class="bgray" id="hclose">Đóng ✕</button>
+    </div>
+    <div id="hstat"></div>
+    <div class="hlist"><table>
+      <thead><tr><th>Thời gian</th><th>Loại</th><th>Kích thước D×R×C</th><th>SL</th><th>Khách hàng / ghi chú</th><th>Khổ phôi</th><th>Tên file</th><th></th></tr></thead>
+      <tbody id="hbody"></tbody></table></div>
+  </div>
+</div>
+<header><span>Vẽ khuôn cắt thùng carton (RSC) &amp; xuất file DXF</span><span><button id="btnHist">🕘 Lịch sử cắt</button><button id="btnHome">⌂ Màn hình chính</button></span></header>
+<div class="wrap">
+  <div class="panel form">
+    <h3>Loại giấy</h3>
+    <div class="ply">
+      <label class="opt"><input type="radio" name="ply" value="3" checked> 3 lớp</label>
+      <label class="opt"><input type="radio" name="ply" value="5"> 5 lớp</label>
+    </div>
+    <h3>Kích thước thùng (mm)</h3>
+    <label>Dài (D)<input id="L" type="number" value="380"></label>
+    <label>Rộng (R)<input id="W" type="number" value="330"></label>
+    <label>Cao (C)<input id="H" type="number" value="130"></label>
+    <h3>Thông số phụ (mm)</h3>
+    <label>Bù độ dày mỗi mặt<input id="A" type="number" value="0" step="0.5"></label>
+    <label>Khe (3L=5, 5L=7)<input id="S" type="number" value="5" readonly tabindex="-1"></label>
+    <label>Tai dán<input id="G" type="number" value="35"></label>
+    <label>Vát tai dán<input id="T" type="number" value="10"></label>
+    <label>Cao nắp<input id="F" type="number" value="165" step="0.5"></label>
+    <label class="auto"><span><input id="FA" type="checkbox" checked> Tự động = Rộng/2</span></label>
+    <h3>Thông tin đơn hàng</h3>
+    <label>Số lượng (cái)<input id="qty" type="number" min="0" value=""></label>
+    <input id="note" type="text" placeholder="Khách hàng / ghi chú">
+    <h3>Tên file</h3>
+    <input id="name" type="text" value="">
+    <div id="err"></div>
+    <button id="btnDraw">Vẽ thử</button>
+    <button id="btnSave">Xuất file DXF</button>
+  </div>
+  <div class="panel view">
+    <canvas id="cv"></canvas>
+    <div class="legend"><span style="background:#dc2626"></span>Đường cắt (CUT)<span style="background:#2563eb"></span>Đường gấp (CREASE)</div>
+    <div id="info"></div>
+  </div>
+</div>
+
+<script>
+{ // toàn bộ mã nằm trong khối để bản cập nhật nạp đè không bị trùng tên
+
+const $ = id => document.getElementById(id);
+const num = id => parseFloat($(id).value) || 0;
+const SLOT={3:5,5:7};
+const ply = () => document.querySelector('input[name=ply]:checked').value;
+
+function build(){
+  const a=num('A'), L=num('L')+a, W=num('W')+a, H=num('H')+a;
+  const s=num('S'), g=num('G');
+  if(num('L')<=0||num('W')<=0||num('H')<=0) throw 'Dài, rộng, cao phải lớn hơn 0';
+  if(s<0||s>=Math.min(L,W)/2) throw 'Chiều rộng khe không hợp lệ';
+  const F = num('F')>0 ? num('F') : W/2;
+  const t = Math.min(Math.max(num('T'),0), H/3);
+  const xs=[0,L,L+W,2*L+W,2*L+2*W], X=xs[4];
+  const y1=F, y2=F+H, y3=2*F+H;
+  const cut=[], crease=[];
+  const C=(x1,y1_,x2,y2_)=>cut.push([x1,y1_,x2,y2_]);
+  // tai dán
+  if(g>0){ C(0,y1,-g,y1+t); C(-g,y1+t,-g,y2-t); C(-g,y2-t,0,y2); }
+  else C(0,y1,0,y2);
+  for(let i=0;i<4;i++){
+    const A2 = xs[i]+(i>0?s/2:0), B2 = xs[i+1]-(i<3?s/2:0);
+    // nắp dưới
+    C(A2,y1,A2,0); C(A2,0,B2,0); C(B2,0,B2,y1);
+    // nắp trên
+    C(A2,y2,A2,y3); C(A2,y3,B2,y3); C(B2,y3,B2,y2);
+    if(i<3 && s>0){ C(B2,y1,B2+s,y1); C(B2,y2,B2+s,y2); }
+  }
+  C(X,y1,X,y2);
+  crease.push([0,y1,X,y1],[0,y2,X,y2]);
+  for(let i=(g>0?0:1);i<4;i++) crease.push([xs[i],y1,xs[i],y2]);
+  return {cut,crease,X,g,y3,L,W,H,F};
+}
+
+function syncF(){
+  const auto=$('FA').checked; $('F').readOnly=auto;
+  $('S').value=SLOT[ply()];
+  if(auto) $('F').value=+((num('W')+num('A'))/2).toFixed(1);
+}
+function draw(){
+  syncF();
+  $('err').style.color='#dc2626'; $('err').textContent='';
+  let d; try{ d=build(); }catch(e){ $('err').textContent=e; return null; }
+  const cv=$('cv'), r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  cv.width=r.width*dpr; cv.height=r.height*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr); ctx.clearRect(0,0,r.width,r.height);
+  const minX=-d.g, w=d.X+d.g, h=d.y3, pad=50;
+  const k=Math.min((r.width-2*pad)/w,(r.height-2*pad)/h);
+  const ox=pad+(r.width-2*pad-w*k)/2, oy=pad+(r.height-2*pad-h*k)/2;
+  const P=(x,y)=>[ox+(x-minX)*k, oy+(h-y)*k];
+  const seg=(list,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.beginPath();
+    for(const[a,b,c,e]of list){const p=P(a,b),q=P(c,e);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);}ctx.stroke();};
+  seg(d.crease,'#2563eb'); seg(d.cut,'#dc2626');
+  // kích thước
+  ctx.fillStyle='#374151'; ctx.font='12px Segoe UI'; ctx.textAlign='center';
+  const xs=[0,d.L,d.L+d.W,2*d.L+d.W,2*d.L+2*d.W], lab=[d.L,d.W,d.L,d.W];
+  for(let i=0;i<4;i++){const p=P((xs[i]+xs[i+1])/2,d.F+d.H/2);ctx.fillText(lab[i].toFixed(1),p[0],p[1]);}
+  const pb=P(d.X/2,d.y3); ctx.fillText('Tổng dài phôi: '+(d.X+d.g).toFixed(1)+' mm',pb[0],pb[1]-12);
+  ctx.save(); const pr=P(d.X,d.y3/2); ctx.translate(pr[0]+18,pr[1]); ctx.rotate(-Math.PI/2);
+  ctx.fillText('Tổng rộng phôi: '+d.y3.toFixed(1)+' mm',0,0); ctx.restore();
+  $('info').innerHTML=`<b>${ply()} lớp</b> (khe ${num('S')} mm) &nbsp;|&nbsp; Khổ phôi: <b>${(d.X+d.g).toFixed(1)} × ${d.y3.toFixed(1)} mm</b> &nbsp;|&nbsp; Cao nắp: <b>${d.F.toFixed(1)}</b> &nbsp;|&nbsp; Thân: ${d.L} – ${d.W} – ${d.L} – ${d.W}, cao ${d.H}`;
+  return d;
+}
+
+function toDXF(d){
+  const o=[]; const p=(...v)=>o.push(...v);
+  p('0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSBASE','10','0.0','20','0.0','30','0.0','0','ENDSEC');
+  p('0','SECTION','2','TABLES','0','TABLE','2','LAYER','70','2');
+  for(const[n,c]of[['CUT',1],['CREASE',5]]) p('0','LAYER','2',n,'70','0','62',String(c),'6','CONTINUOUS');
+  p('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
+  const line=(l,lay)=>p('0','LINE','8',lay,'10',l[0].toFixed(3),'20',l[1].toFixed(3),'30','0.0','11',l[2].toFixed(3),'21',l[3].toFixed(3),'31','0.0');
+  // dời gốc để mọi tọa độ >= 0
+  const sh=l=>[l[0]+d.g,l[1],l[2]+d.g,l[3]];
+  d.cut.forEach(l=>line(sh(l),'CUT')); d.crease.forEach(l=>line(sh(l),'CREASE'));
+  p('0','ENDSEC','0','EOF');
+  return o.join('\r\n')+'\r\n';
+}
+
+function defaultName(){return `Thung ${num('L')}x${num('W')}x${num('H')} ${ply()}L`;}
+async function save(){
+  const d=draw(); if(!d) return;
+  let n=($('name').value.trim()||defaultName()).replace(/[\\/:*?"<>|]/g,'_');
+  if(!/\.dxf$/i.test(n)) n+='.dxf';
+  const text=toDXF(d);
+  if(window.showSaveFilePicker){
+    try{
+      const h=await showSaveFilePicker({suggestedName:n,types:[{description:'File DXF',accept:{'application/dxf':['.dxf']}}]});
+      const w=await h.createWritable(); await w.write(text); await w.close();
+      $('err').style.color='#16a34a'; $('err').textContent='Đã lưu: '+h.name; addHist(d,h.name); return;
+    }catch(e){ if(e.name==='AbortError') return; }
+  }
+  const blob=new Blob([text],{type:'application/dxf'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=n;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  $('err').style.color='#16a34a'; $('err').textContent='Đã lưu vào thư mục Downloads: '+n; addHist(d,n);
+}
+// nhớ thông số lần trước
+const KEYS=['L','W','H','A','G','T','F'];
+try{const v=JSON.parse(localStorage.getItem('vtc')||'{}');KEYS.forEach(k=>{if(v[k]!=null)$(k).value=v[k];});
+  if(v.P){const r=document.querySelector(`input[name=ply][value="${v.P}"]`);if(r)r.checked=true;}
+  if(v.FA!=null) $('FA').checked=v.FA;
+  if(v.P==null) $('S').value=SLOT[ply()];}catch(e){}
+function remember(){try{const v={P:ply(),FA:$('FA').checked};KEYS.forEach(k=>v[k]=$(k).value);localStorage.setItem('vtc',JSON.stringify(v));}catch(e){}}
+document.querySelectorAll('input[name=ply]').forEach(r=>r.addEventListener('change',()=>{
+  $('S').value=SLOT[ply()]; $('name').placeholder=defaultName(); remember(); draw();}));
+$('FA').addEventListener('change',()=>{remember();draw();});
+$('name').placeholder=defaultName(); draw();
+KEYS.forEach(k=>$(k).addEventListener('input',remember));
+$('btnDraw').onclick=draw; $('btnSave').onclick=save;
+document.querySelectorAll('input[type=number]').forEach(i=>{i.addEventListener('input',draw);i.addEventListener('keydown',e=>{if(e.key==='Enter')draw();});});
+['L','W','H'].forEach(id=>$(id).addEventListener('input',()=>$('name').placeholder=defaultName()));
+$('name').placeholder=defaultName();
+window.addEventListener('resize',draw); draw();
+// ---- màn hình mở đầu ----
+function enter(p){
+  if(p){const r=document.querySelector(`input[name=ply][value="${p}"]`); r.checked=true; r.dispatchEvent(new Event('change'));}
+  $('home').classList.add('hide'); setTimeout(()=>{$('L').focus();$('L').select();},350);
+}
+function showHome(){
+  $('resume').hidden=false;
+  $('resume').textContent=`Tiếp tục lần trước: ${num('L')} × ${num('W')} × ${num('H')} mm · ${ply()} lớp  →`;
+  $('home').classList.remove('hide');
+}
+document.querySelectorAll('.hb').forEach(b=>b.onclick=()=>enter(b.dataset.ply));
+$('resume').onclick=()=>enter();
+$('btnHome').onclick=showHome;
+try{ if(localStorage.getItem('vtc')) showHome(); }catch(e){}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('home').classList.contains('hide'))enter();});
+// ---- lịch sử cắt ----
+const HK='vtc_hist';
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function loadHist(){try{return JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){return [];}}
+function saveHist(h){try{localStorage.setItem(HK,JSON.stringify(h.slice(0,1000)));}catch(e){}}
+function addHist(d,file){
+  const h=loadHist();
+  h.unshift({id:Date.now(),t:new Date().toISOString(),P:ply(),L:num('L'),W:num('W'),H:num('H'),A:num('A'),G:num('G'),T:num('T'),
+    F:num('F'),FA:$('FA').checked,qty:$('qty').value,note:$('note').value.trim(),
+    sheet:`${(d.X+d.g).toFixed(1)} × ${d.y3.toFixed(1)}`,file});
+  saveHist(h);
+}
+const fmt=t=>new Date(t).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function renderHist(){
+  const q=$('hq').value.trim().toLowerCase(), all=loadHist();
+  const rows=all.filter(e=>!q||[`${e.L}x${e.W}x${e.H}`,e.note,e.file,e.P+'l',fmt(e.t)].join(' ').toLowerCase().includes(q));
+  const sum=rows.reduce((a,e)=>a+(parseInt(e.qty)||0),0);
+  $('hstat').textContent=`${rows.length} lần xuất file${q?' (đang lọc)':''} · Tổng số lượng: ${sum.toLocaleString('vi-VN')} cái`;
+  $('hbody').innerHTML=rows.length?rows.map(e=>`<tr>
+    <td class="n">${esc(fmt(e.t))}</td>
+    <td><span class="tag t${esc(e.P)}">${esc(e.P)} lớp</span></td>
+    <td class="n"><b>${esc(e.L)} × ${esc(e.W)} × ${esc(e.H)}</b></td>
+    <td class="n">${esc(e.qty||'')}</td>
+    <td>${esc(e.note)}</td>
+    <td class="n">${esc(e.sheet)}</td>
+    <td style="font-size:12px;color:#555">${esc(e.file)}</td>
+    <td><div class="hrow"><button class="bred" data-open="${e.id}">Mở lại</button><button class="bgray" data-del="${e.id}">Xóa</button></div></td>
+  </tr>`).join(''):'<tr><td colspan="8" class="empty">Chưa có lịch sử. Mỗi lần bấm "Xuất file DXF", thùng sẽ được ghi vào đây.</td></tr>';
+}
+function openHist(){ $('hq').value=''; resetClear(); renderHist(); $('hist').hidden=false; $('hq').focus(); }
+function closeHist(){ $('hist').hidden=true; }
+$('hbody').addEventListener('click',ev=>{
+  const o=ev.target.dataset.open, del=ev.target.dataset.del;
+  if(del){ saveHist(loadHist().filter(e=>String(e.id)!==del)); renderHist(); }
+  if(o){
+    const e=loadHist().find(x=>String(x.id)===o); if(!e) return;
+    ['L','W','H','A','G','T'].forEach(k=>$(k).value=e[k]);
+    $('FA').checked=e.FA!==false; if(!$('FA').checked) $('F').value=e.F;
+    $('qty').value=e.qty||''; $('note').value=e.note||''; $('name').value='';
+    closeHist(); enter(e.P); remember();
+  }
+});
+let clearArmed=false;
+function resetClear(){clearArmed=false;$('hclear').textContent='Xóa tất cả';$('hclear').className='bgray';}
+$('hclear').onclick=()=>{
+  if(!clearArmed){clearArmed=true;$('hclear').textContent='Bấm lần nữa để xóa hết';$('hclear').className='bred';return;}
+  saveHist([]); resetClear(); renderHist();
+};
+$('hcsv').onclick=async()=>{
+  const cols=['Thời gian','Loại giấy','Dài','Rộng','Cao','Số lượng','Khách hàng / ghi chú','Khổ phôi (mm)','Khe (mm)','Cao nắp','Tên file'];
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const lines=[cols.map(q).join(',')].concat(loadHist().map(e=>[fmt(e.t),e.P+' lớp',e.L,e.W,e.H,e.qty,e.note,e.sheet,SLOT[e.P],e.FA!==false?(e.W+e.A)/2:e.F,e.file].map(q).join(',')));
+  const text='\ufeff'+lines.join('\r\n'), n='Lich su cat thung.csv';
+  if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:n,types:[{description:'CSV (Excel)',accept:{'text/csv':['.csv']}}]});
+    const w=await h.createWritable();await w.write(text);await w.close();return;}catch(e){if(e.name==='AbortError')return;}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=n;document.body.appendChild(a);a.click();a.remove();
+};
+$('hq').addEventListener('input',renderHist);
+$('hclose').onclick=closeHist;
+$('hist').addEventListener('click',e=>{if(e.target.id==='hist')closeHist();});
+$('btnHist').onclick=openHist;
+$('resume2').onclick=openHist;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hist').hidden){closeHist();e.stopImmediatePropagation();}},true);
+// ---- phiên bản / thông báo cập nhật ----
+const APP_VER=document.querySelector('meta[name=app-version]').content;
+$('ver').textContent=APP_VER;
+function homeMsg(t,ok=true){$('updmsg').textContent=t;$('updmsg').style.background=ok?'#16a34a':'#b45309';$('updmsg').hidden=false;}
+const QS=new URLSearchParams(location.search);
+{const u=QS.get('updated'); if(u){homeMsg('✓ Đã cập nhật lên phiên bản '+u);$('home').classList.remove('hide');}}
+
+// ---- cập nhật từ xa ----
+const SRC=(QS.get('src')||'').trim().replace(/\/+$/,'');
+const cmpVer=(a,b)=>{a=a.split('.').map(Number);b=b.split('.').map(Number);
+  for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]||0)-(b[i]||0);if(d)return d;}return 0;};
+let laterVer=null, newVer=null;
+async function checkUpdate(manual){
+  if(!SRC){ if(manual) homeMsg('Chưa có địa chỉ máy chủ cập nhật (file update-url.txt).',false); return; }
+  try{
+    const r=await fetch(SRC+'/version.txt?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw 0;
+    const lines=(await r.text()).replace(/^\ufeff/,'').split(/\r?\n/);
+    const v=lines[0].trim();
+    if(/^\d+(\.\d+)*$/.test(v) && cmpVer(v,APP_VER)>0){
+      if(!manual && laterVer===v) return;
+      newVer=v; $('updVer').textContent=v; $('curVer').textContent=APP_VER;
+      $('updNotes').textContent=lines.slice(1).map(x=>x.trim()).filter(Boolean).join(' · ');
+      $('upd').hidden=false;
+    } else if(manual) homeMsg('✓ Bạn đang dùng phiên bản mới nhất ('+APP_VER+').');
+  }catch(e){ if(manual) homeMsg('Không kết nối được máy chủ cập nhật. Kiểm tra mạng.',false); }
+}
+async function doUpdate(){
+  const b=$('updNow'); b.disabled=true; b.textContent='Đang tải...';
+  try{
+    const r=await fetch(SRC+'/VeThungCarton.html?t='+Date.now(),{cache:'no-store'});
+    const h=await r.text();
+    if(!r.ok||!h.includes('VeThungCarton-app')) throw 0;
+    remember();
+    clearInterval(updTimer);
+    const q=new URLSearchParams(location.search); q.set('updated',newVer);
+    history.replaceState(null,'','?'+q.toString());
+    document.open(); document.write(h); document.close();
+  }catch(e){ b.disabled=false; b.textContent='Thử lại'; }
+}
+$('updNow').onclick=doUpdate;
+$('updLater').onclick=()=>{laterVer=newVer;$('upd').hidden=true;};
+$('chkUpd').onclick=()=>checkUpdate(true);
+const updTimer=setInterval(()=>checkUpdate(false),15*60*1000);
+setTimeout(()=>checkUpdate(false),1500);
+
+}
+</script>
+</body>
+</html>
